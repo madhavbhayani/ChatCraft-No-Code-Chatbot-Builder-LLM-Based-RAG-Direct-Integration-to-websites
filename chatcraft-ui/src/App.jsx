@@ -8,7 +8,7 @@ import VerifyEmailPage from "./pages/Authentication/VerifyEmailPage";
 import AccountPage from "./pages/AccountPage";
 import ForgotPasswordPage from "./pages/Authentication/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/Authentication/ResetPasswordPage";
-import DocsPage from "./pages/DocsPage";
+import DocsPage from "./pages/Documentation/DocsPage";
 import IntegratePage from "./pages/Console/IntegratePage";
 import ConsolePage from "./pages/Console/ConsolePage";
 import ConsoleRedirect from "./pages/Console/ConsoleRedirect";
@@ -36,6 +36,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/docs" element={<DocsPage />} />
+        <Route path="/docs/:topicSlug" element={<DocsPage />} />
         <Route path="/console" element={<ConsoleRedirect />} />
         <Route path="/console/:projectId/*" element={<ConsolePage />} />
         <Route path="/console/integrate/:projectId" element={<IntegratePage />} />
