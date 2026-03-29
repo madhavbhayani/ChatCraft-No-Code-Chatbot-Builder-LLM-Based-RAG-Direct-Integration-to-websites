@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/madhavbhayani/ChatCraft-No-Code-Chatbot-Builder-LLM-Based-RAG-Direct-Integration-to-websites/config"
@@ -21,8 +24,9 @@ const (
 	idleTrimAtMB   = 380 // keep headroom under hard limit
 	idleTrimTicker = 20 * time.Second
 
-	selfHealthPingInterval = 10 * time.Minute
+	selfHealthPingInterval = 8 * time.Minute
 	selfHealthPingTimeout  = 8 * time.Second
+	selfHealthPingDelay    = 45 * time.Second
 )
 
 func main() {
@@ -54,10 +58,14 @@ func main() {
 	// Build router
 	router := server.NewRouter(db)
 	addr := ":" + cfg.Port
-	selfHealthURL := "http://127.0.0.1" + addr + "/api/v1/health"
+	selfHealthURL, err := resolveSelfHealthURL()
+	if err != nil {
+		log.Fatalf("Failed to configure keepalive URL: %v", err)
+	}
 
 	// Background memory manager for idle cleanup.
 	go startMemoryManager(db)
+	log.Printf("[keepalive] configured: %s, every %s", selfHealthURL, selfHealthPingInterval)
 	go startSelfHealthPing(selfHealthURL)
 
 	// Start server
@@ -69,21 +77,19 @@ func main() {
 
 func startSelfHealthPing(url string) {
 	client := &http.Client{Timeout: selfHealthPingTimeout}
-	ticker := time.NewTicker(selfHealthPingInterval)
-	defer ticker.Stop()
 
-	for range ticker.C {
+	ping := func() {
 		req, err := http.NewRequest(http.MethodGet, url, nil)
 		if err != nil {
 			log.Printf("[keepalive] failed to create health ping request: %v", err)
-			continue
+			return
 		}
 		req.Header.Set("User-Agent", "chatcraft-keepalive/1.0")
 
 		resp, err := client.Do(req)
 		if err != nil {
 			log.Printf("[keepalive] health ping failed: %v", err)
-			continue
+			return
 		}
 
 		_, _ = io.Copy(io.Discard, resp.Body)
@@ -93,6 +99,24 @@ func startSelfHealthPing(url string) {
 			log.Printf("[keepalive] health ping returned status %d", resp.StatusCode)
 		}
 	}
+
+	time.Sleep(selfHealthPingDelay)
+	ping()
+
+	ticker := time.NewTicker(selfHealthPingInterval)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		ping()
+	}
+}
+
+func resolveSelfHealthURL() (string, error) {
+	if explicit := strings.TrimSpace(os.Getenv("KEEPALIVE_HEALTH_URL")); explicit != "" {
+		return explicit, nil
+	}
+
+	return "", fmt.Errorf("KEEPALIVE_HEALTH_URL is required")
 }
 
 func configureRuntimeMemory() {
