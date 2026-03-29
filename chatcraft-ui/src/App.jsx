@@ -12,6 +12,8 @@ import DocsPage from "./pages/Documentation/DocsPage";
 import IntegratePage from "./pages/Console/IntegratePage";
 import ConsolePage from "./pages/Console/ConsolePage";
 import ConsoleRedirect from "./pages/Console/ConsoleRedirect";
+import PrivacyPolicyPage from "./pages/privacy-policy/PrivacyPolicyPage";
+import TermsConditionsPage from "./pages/terms-conditions/TermsConditionsPage";
 
 function App() {
   return (
@@ -37,6 +39,8 @@ function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/docs/:topicSlug" element={<DocsPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms-conditions" element={<TermsConditionsPage />} />
         <Route path="/console" element={<ConsoleRedirect />} />
         <Route path="/console/:projectId/*" element={<ConsolePage />} />
         <Route path="/console/integrate/:projectId" element={<IntegratePage />} />

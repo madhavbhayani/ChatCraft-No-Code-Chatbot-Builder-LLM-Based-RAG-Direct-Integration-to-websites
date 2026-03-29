@@ -278,6 +278,13 @@ func (h *BotBuilderHandler) writeCrawlProgress(jobID string, p *crawlProgress, f
 // runCrawlJob performs crawling, incremental hash comparison, chunking in background.
 func (h *BotBuilderHandler) runCrawlJob(jobID, projectID string, crawlURLs []string) {
 	ctx := context.Background()
+	if err := h.DB.EnsureConnected(ctx); err != nil {
+		log.Printf("[crawl-job] failed to ensure db connection: %v", err)
+		return
+	}
+	h.DB.BeginUse()
+	defer h.DB.EndUse()
+
 	log.Printf("[crawl-job] STARTING job=%s project=%s urls=%v", jobID, projectID, crawlURLs)
 
 	// Progress tracker — writes directly to DB at key moments
@@ -1179,6 +1186,12 @@ func (h *BotBuilderHandler) flushEmbedBatch(ctx context.Context, batch *pgx.Batc
 // Progress is flushed every 10 seconds (or immediately on pause/quota/end).
 func (h *BotBuilderHandler) runEmbedJob(jobID, projectID, apiKey string) {
 	ctx := context.Background()
+	if err := h.DB.EnsureConnected(ctx); err != nil {
+		log.Printf("[embed-job] failed to ensure db connection: %v", err)
+		return
+	}
+	h.DB.BeginUse()
+	defer h.DB.EndUse()
 
 	// Mark job as running
 	log.Printf("[embed-job] %s starting (one-by-one mode)", jobID)

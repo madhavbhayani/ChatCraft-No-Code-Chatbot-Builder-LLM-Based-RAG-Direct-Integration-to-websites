@@ -87,6 +87,7 @@ func NewRouter(db *database.DB) http.Handler {
 
 	// Apply middleware stack
 	var h http.Handler = mux
+	h = middleware.DBActivity(db)(h)
 	h = logging.RequestLogger(h)
 	h = middleware.CORS(h)
 

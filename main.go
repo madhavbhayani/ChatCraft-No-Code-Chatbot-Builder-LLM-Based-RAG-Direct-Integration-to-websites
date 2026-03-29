@@ -23,6 +23,8 @@ const (
 	memoryLimitB   = memoryLimitMB * 1024 * 1024
 	idleTrimAtMB   = 380 // keep headroom under hard limit
 	idleTrimTicker = 20 * time.Second
+	dbIdleTimeout  = 10 * time.Minute
+	dbIdleCheck    = 30 * time.Second
 
 	selfHealthPingInterval = 8 * time.Minute
 	selfHealthPingTimeout  = 8 * time.Second
@@ -54,6 +56,8 @@ func main() {
 
 	// Clean up stale jobs from previous server instances
 	cleanupStaleJobs(db)
+	db.StartIdleDisconnectWatcher(dbIdleTimeout, dbIdleCheck)
+	log.Printf("[db] idle disconnect enabled: timeout=%s check=%s", dbIdleTimeout, dbIdleCheck)
 
 	// Build router
 	router := server.NewRouter(db)
@@ -64,7 +68,7 @@ func main() {
 	}
 
 	// Background memory manager for idle cleanup.
-	go startMemoryManager(db)
+	go startMemoryManager()
 	log.Printf("[keepalive] configured: %s, every %s", selfHealthURL, selfHealthPingInterval)
 	go startSelfHealthPing(selfHealthURL)
 
@@ -129,21 +133,12 @@ func configureRuntimeMemory() {
 	)
 }
 
-func startMemoryManager(db *database.DB) {
+func startMemoryManager() {
 	ticker := time.NewTicker(idleTrimTicker)
 	defer ticker.Stop()
 
 	for range ticker.C {
 		if metrics.InFlight() > 0 {
-			continue
-		}
-
-		active, err := hasActiveBackgroundJobs(db)
-		if err != nil {
-			log.Printf("[memory] skip cleanup; active-job check failed: %v", err)
-			continue
-		}
-		if active {
 			continue
 		}
 
@@ -158,23 +153,6 @@ func startMemoryManager(db *database.DB) {
 		debug.FreeOSMemory()
 		log.Printf("[memory] idle trim executed at alloc=%.2fMB", allocMB)
 	}
-}
-
-func hasActiveBackgroundJobs(db *database.DB) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	var activeCount int
-	err := db.Pool.QueryRow(ctx, `
-		SELECT
-		  (SELECT COUNT(*) FROM crawl_jobs WHERE status IN ('queued','running')) +
-		  (SELECT COUNT(*) FROM embed_jobs WHERE status IN ('queued','running'))
-	`).Scan(&activeCount)
-	if err != nil {
-		return false, err
-	}
-
-	return activeCount > 0, nil
 }
 
 // cleanupStaleJobs marks any "running" or "queued" crawl/embed jobs as "failed"

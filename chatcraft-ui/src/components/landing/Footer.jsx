@@ -1,4 +1,5 @@
 import { Heart } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
@@ -18,6 +19,21 @@ export default function Footer() {
         <p className="text-sm text-dusty-rose mb-10">
           a learning project by <span className="font-semibold text-white/70">Madhav Bhayani</span>
         </p>
+
+        <div className="mb-8 flex items-center justify-center gap-2">
+          <Link
+            to="/privacy-policy"
+            className="px-3 py-1.5 text-xs font-medium rounded-full border border-white/25 text-white/80 hover:text-white hover:border-white/45 transition"
+          >
+            Privacy Policy
+          </Link>
+          <Link
+            to="/terms-conditions"
+            className="px-3 py-1.5 text-xs font-medium rounded-full border border-white/25 text-white/80 hover:text-white hover:border-white/45 transition"
+          >
+            Terms & Conditions
+          </Link>
+        </div>
 
         {/* Divider + Copyright */}
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
